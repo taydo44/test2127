@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STRATA — 3D Print Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111114;
+    --card: #16161a;
+    --accent: #ff4d1c;
+    --accent2: #00e5ff;
+    --gold: #f5c842;
+    --text: #e8e8e0;
+    --muted: #555560;
+    --border: #2a2a32;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.35;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 3rem;
+    background: rgba(10,10,11,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.2em;
+    color: var(--text);
+  }
+  .logo span { color: var(--accent); }
+
+  .nav-links {
+    display: flex;
+    gap: 2.5rem;
+    list-style: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  .nav-cta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.6rem 1.4rem;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-cta:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 3rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,77,28,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,77,28,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,77,28,0.12) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    pointer-events: none;
+  }
+
+  .hero-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .hero-label::before {
+    content: '';
+    display: block;
+    width: 40px; height: 1px;
+    background: var(--accent);
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 14rem);
+    line-height: 0.88;
+    letter-spacing: -0.02em;
+    margin-bottom: 2rem;
+    position: relative;
+  }
+
+  .hero-title .line2 {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(232,232,224,0.3);
+  }
+
+  .hero-title .accent-word { color: var(--accent); }
+
+  .hero-sub {
+    font-size: 1rem;
+    color: var(--muted);
+    max-width: 400px;
+    line-height: 1.7;
+    margin-bottom: 3rem;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+  }
+  .stat-item { }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem;
+    color: var(--text);
+    letter-spacing: 0.05em;
+  }
+  .stat-num span { color: var(--accent); }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* MARQUEE */
+  .marquee-wrap {
+    background: var(--accent);
+    padding: 0.75rem 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .marquee-track {
+    display: inline-flex;
+    animation: marquee 18s linear infinite;
+    gap: 0;
+  }
+  .marquee-track span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.25em;
+    color: #fff;
+    padding: 0 2rem;
+  }
+  .marquee-track .dot {
+    color: rgba(255,255,255,0.4);
+    padding: 0;
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    padding: 5rem 3rem 3rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .section-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+  .section-count {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 6rem;
+    color: var(--border);
+    line-height: 1;
+  }
+
+  /* PRODUCT GRID */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: var(--border);
+    margin: 0 3rem 5rem;
+  }
+
+  /* PRODUCT CARD */
+  .product-card {
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+    cursor: crosshair;
+    aspect-ratio: 3/4;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 3D PRODUCT VISUAL */
+  .product-visual {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  /* SVG product renders */
+  .product-svg {
+    width: 65%;
+    height: 65%;
+    transition: transform 0.3s ease;
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 20px 60px rgba(0,0,0,0.8));
+  }
+
+  /* SHATTER CANVAS */
+  .shatter-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* PRODUCT INFO */
+  .product-info {
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+    z-index: 5;
+    background: var(--card);
+    transition: background 0.3s;
+  }
+
+  .product-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .product-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.4rem;
+  }
+
+  .product-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .product-price .price-val {
+    color: var(--text);
+    font-weight: 400;
+  }
+
+  .add-btn {
+    width: 28px; height: 28px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .add-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(255,77,28,0.08);
+  }
+
+  /* HOVER STATE — overlay tint */
+  .product-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(255,77,28,0.07) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .product-card:hover::after { opacity: 1; }
+
+  /* Scan lines on hover */
+  .product-visual::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .product-card:hover .product-visual::after { opacity: 1; }
+
+  /* SHATTER HOVER TEXT */
+  .hover-hint {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: rgba(255,77,28,0.5);
+    text-transform: uppercase;
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .product-card:hover .hover-hint { opacity: 1; }
+
+  /* PROCESS SECTION */
+  .process-section {
+    padding: 5rem 3rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .process-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    background: var(--border);
+    margin-top: 3rem;
+  }
+
+  .process-step {
+    background: var(--card);
+    padding: 2.5rem 2rem;
+  }
+
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--border);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+  }
+
+  .step-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* MATERIALS STRIP */
+  .materials-strip {
+    background: var(--surface);
+    padding: 4rem 3rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 4rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .materials-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .material-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1.2rem;
+    cursor: default;
+    transition: all 0.2s;
+  }
+  .material-pill:hover {
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+  .material-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* CURSOR TRAIL */
+  .cursor-dot {
+    position: fixed;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 10000;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.3s;
+    mix-blend-mode: screen;
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---- IDEAS PANEL ---- */
+  .ideas-banner {
+    background: linear-gradient(135deg, #111114 0%, #16161a 100%);
+    border: 1px solid var(--border);
+    margin: 0 3rem 5rem;
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .ideas-banner::before {
+    content: 'IDEAS';
+    position: absolute;
+    right: 2rem; top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 8rem;
+    color: rgba(255,77,28,0.04);
+    pointer-events: none;
+    letter-spacing: 0.2em;
+  }
+  .ideas-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.05em;
+  }
+  .ideas-title span { color: var(--accent); }
+  .ideas-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .idea-item {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    padding: 1.2rem 1.5rem;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .idea-item:hover {
+    border-color: rgba(255,77,28,0.3);
+    background: rgba(255,77,28,0.04);
+  }
+  .idea-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 0.4rem;
+  }
+  .idea-text {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.3rem;
+  }
+  .idea-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor-dot" id="cursorDot"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">STR<span>A</span>TA</div>
+  <ul class="nav-links">
+    <li><a href="#">Products</a></li>
+    <li><a href="#">Materials</a></li>
+    <li><a href="#">Process</a></li>
+    <li><a href="#">Custom</a></li>
+  </ul>
+  <button class="nav-cta">Request Quote</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-label">Precision Additive Manufacturing</div>
+  <h1 class="hero-title">
+    <div>LAYER</div>
+    <div class="line2">BY</div>
+    <div><span class="accent-word">LAYER</span></div>
+  </h1>
+  <p class="hero-sub">Industrial-grade 3D printed components. From prototype to production — every geometry, every material, every tolerance.</p>
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="stat-num">50<span>μm</span></div>
+      <div class="stat-label">Layer Resolution</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">24<span>h</span></div>
+      <div class="stat-label">Turnaround</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">12<span>+</span></div>
+      <div class="stat-label">Materials</div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track" id="marqueeTrack">
+    <span>FDM</span><span class="dot">·</span>
+    <span>SLA</span><span class="dot">·</span>
+    <span>SLS</span><span class="dot">·</span>
+    <span>RESIN</span><span class="dot">·</span>
+    <span>CARBON FIBER</span><span class="dot">·</span>
+    <span>TITANIUM</span><span class="dot">·</span>
+    <span>PRECISION PARTS</span><span class="dot">·</span>
+    <span>RAPID PROTOTYPING</span><span class="dot">·</span>
+    <span>FDM</span><span class="dot">·</span>
+    <span>SLA</span><span class="dot">·</span>
+    <span>SLS</span><span class="dot">·</span>
+    <span>RESIN</span><span class="dot">·</span>
+    <span>CARBON FIBER</span><span class="dot">·</span>
+    <span>TITANIUM</span><span class="dot">·</span>
+    <span>PRECISION PARTS</span><span class="dot">·</span>
+    <span>RAPID PROTOTYPING</span><span class="dot">·</span>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<div class="section-header reveal">
+  <div>
+    <div class="section-eyebrow">// Featured Collection</div>
+    <h2 class="section-title">SHOWCASE</h2>
+  </div>
+  <div class="section-count">06</div>
+</div>
+
+<div class="product-grid" id="productGrid">
+  <!-- Cards injected by JS -->
+</div>
+
+<!-- IDEAS PANEL -->
+<div class="ideas-banner reveal">
+  <div class="ideas-title">IDEAS TO <span>ADD</span></div>
+  <div class="ideas-grid">
+    <div class="idea-item">
+      <div class="idea-num">// 01</div>
+      <div class="idea-text">3D Model Viewer</div>
+      <div class="idea-sub">Let users orbit, zoom and inspect models with Three.js or model-viewer before buying</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 02</div>
+      <div class="idea-text">Material Switcher</div>
+      <div class="idea-sub">Toggle between PLA, resin, nylon, CF — dynamically update price + sheen on card</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 03</div>
+      <div class="idea-text">Print Progress Bar</div>
+      <div class="idea-sub">Animated layer-by-layer build animation on card entry, mimicking real FDM printing</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 04</div>
+      <div class="idea-text">Custom Order Builder</div>
+      <div class="idea-sub">Drag-and-drop configurator: infill %, scale, color, finish — live price estimate</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 05</div>
+      <div class="idea-text">AR Preview Button</div>
+      <div class="idea-sub">Place product in your space via WebXR — see exact scale on a desk or shelf</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 06</div>
+      <div class="idea-text">Upload Your STL</div>
+      <div class="idea-sub">Drop a .STL file and get instant AI quote with wall-thickness analysis + print time</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 07</div>
+      <div class="idea-text">Layer Count Counter</div>
+      <div class="idea-sub">Show live layer count, print hours, filament weight for each product card</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 08</div>
+      <div class="idea-text">Compare Mode</div>
+      <div class="idea-sub">Pin two products side-by-side with split-screen specs: tolerance, weight, cost</div>
+    </div>
+    <div class="idea-item">
+      <div class="idea-num">// 09</div>
+      <div class="idea-text">Print Farm Live Cam</div>
+      <div class="idea-sub">Embed a live stream or timelapse widget showing your printers running 24/7</div>
+    </div>
+  </div>
+</div>
+
+<!-- PROCESS -->
+<section class="process-section reveal">
+  <div class="section-eyebrow">// How it works</div>
+  <h2 class="section-title">PROCESS</h2>
+  <div class="process-steps">
+    <div class="process-step">
+      <div class="step-num">01</div>
+      <div class="step-title">Upload Design</div>
+      <div class="step-desc">Send your STL, OBJ or STEP file. We'll auto-check geometry, wall thickness and print orientation.</div>
+    </div>
+    <div class="process-step">
+      <div class="step-num">02</div>
+      <div class="step-title">Select Material</div>
+      <div class="step-desc">Choose from PLA, ABS, PETG, TPU, resin, nylon or advanced composites with CF fill.</div>
+    </div>
+    <div class="process-step">
+      <div class="step-num">03</div>
+      <div class="step-title">We Print</div>
+      <div class="step-desc">Industrial-grade FDM, SLA or SLS. Sub-100μm tolerances. 24h express available.</div>
+    </div>
+    <div class="process-step">
+      <div class="step-num">04</div>
+      <div class="step-title">Delivered</div>
+      <div class="step-desc">Post-processed, inspected and shipped in protective packaging. Worldwide delivery.</div>
+    </div>
+  </div>
+</section>
+
+<!-- MATERIALS -->
+<div class="materials-strip reveal">
+  <div class="materials-label">Materials //</div>
+  <div class="material-pill"><div class="material-dot" style="background:#e8e8e0"></div>PLA+</div>
+  <div class="material-pill"><div class="material-dot" style="background:#ff4d1c"></div>ABS</div>
+  <div class="material-pill"><div class="material-dot" style="background:#00e5ff"></div>PETG</div>
+  <div class="material-pill"><div class="material-dot" style="background:#f5c842"></div>Resin</div>
+  <div class="material-pill"><div class="material-dot" style="background:#888"></div>Nylon PA12</div>
+  <div class="material-pill"><div class="material-dot" style="background:#333"></div>Carbon Fiber</div>
+  <div class="material-pill"><div class="material-dot" style="background:#b8b8ff"></div>TPU 95A</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div>© 2025 STRATA MANUFACTURING STUDIO</div>
+  <div>ALL GEOMETRIES POSSIBLE</div>
+  <div>EST. 2019 — BOARDMAN, OR</div>
+</footer>
+
+<script>
+// ===== PRODUCTS DATA =====
+const products = [
+  {
+    id: 1,
+    tag: 'Structural',
+    name: 'VORTEX BRACKET',
+    price: '$42',
+    material: 'Carbon Fiber',
+    color1: '#ff4d1c',
+    color2: '#ff8c65',
+    svgPath: `
+      <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff4d1c"/>
+            <stop offset="100%" stop-color="#331a14"/>
+          </linearGradient>
+        </defs>
+        <!-- Main bracket body -->
+        <rect x="30" y="80" width="140" height="28" rx="3" fill="url(#g1)" opacity="0.9"/>
+        <rect x="30" y="80" width="140" height="8" rx="3" fill="#ff6b40" opacity="0.6"/>
+        <!-- Vertical arm -->
+        <rect x="74" y="30" width="28" height="80" rx="3" fill="url(#g1)" opacity="0.9"/>
+        <rect x="74" y="30" width="8" height="80" rx="3" fill="#ff6b40" opacity="0.5"/>
+        <!-- Layer lines -->
+        <line x1="30" y1="85" x2="170" y2="85" stroke="#ff8c65" stroke-width="0.5" opacity="0.3"/>
+        <line x1="30" y1="88" x2="170" y2="88" stroke="#ff8c65" stroke-width="0.5" opacity="0.3"/>
+        <line x1="30" y1="91" x2="170" y2="91" stroke="#ff8c65" stroke-width="0.5" opacity="0.3"/>
+        <!-- Holes -->
+        <circle cx="55" cy="94" r="8" fill="#0a0a0b" stroke="#ff4d1c" stroke-width="1"/>
+        <circle cx="145" cy="94" r="8" fill="#0a0a0b" stroke="#ff4d1c" stroke-width="1"/>
+        <circle cx="88" cy="55" r="8" fill="#0a0a0b" stroke="#ff4d1c" stroke-width="1"/>
+        <!-- Ribs -->
+        <rect x="86" y="90" width="4" height="18" fill="#ff4d1c" opacity="0.5"/>
+        <rect x="100" y="90" width="4" height="18" fill="#ff4d1c" opacity="0.5"/>
+        <rect x="114" y="90" width="4" height="18" fill="#ff4d1c" opacity="0.5"/>
+        <!-- Bottom support -->
+        <rect x="30" y="108" width="50" height="52" rx="3" fill="url(#g1)" opacity="0.85"/>
+        <rect x="30" y="108" width="8" height="52" rx="3" fill="#ff6b40" opacity="0.4"/>
+        <rect x="120" y="108" width="50" height="52" rx="3" fill="url(#g1)" opacity="0.85"/>
+      </svg>
+    `
+  },
+  {
+    id: 2,
+    tag: 'Mechanical',
+    name: 'GEAR ASSEMBLY',
+    price: '$78',
+    material: 'Nylon PA12',
+    color1: '#00e5ff',
+    color2: '#0077aa',
+    svgPath: `
+      <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00e5ff"/>
+            <stop offset="100%" stop-color="#003344"/>
+          </linearGradient>
+        </defs>
+        <!-- Outer gear -->
+        <circle cx="100" cy="100" r="62" fill="url(#g2)" opacity="0.15" stroke="#00e5ff" stroke-width="1"/>
+        <!-- Gear teeth -->
+        ${Array.from({length: 12}, (_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          const x1 = 100 + Math.cos(a) * 62;
+          const y1 = 100 + Math.sin(a) * 62;
+          const x2 = 100 + Math.cos(a) * 72;
+          const y2 = 100 + Math.sin(a) * 72;
+          const w = 8;
+          const nx = -Math.sin(a) * w/2;
+          const ny = Math.cos(a) * w/2;
+          return `<polygon points="${x1+nx},${y1+ny} ${x2+nx},${y2+ny} ${x2-nx},${y2-ny} ${x1-nx},${y1-ny}" fill="#00e5ff" opacity="0.8"/>`;
+        }).join('')}
+        <!-- Inner ring -->
+        <circle cx="100" cy="100" r="45" fill="#0a0a0b" stroke="#00e5ff" stroke-width="1.5" opacity="0.9"/>
+        <!-- Spokes -->
+        ${Array.from({length: 6}, (_, i) => {
+          const a = (i / 6) * Math.PI * 2;
+          const x1 = 100 + Math.cos(a) * 18;
+          const y1 = 100 + Math.sin(a) * 18;
+          const x2 = 100 + Math.cos(a) * 43;
+          const y2 = 100 + Math.sin(a) * 43;
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#00e5ff" stroke-width="4" opacity="0.7"/>`;
+        }).join('')}
+        <!-- Hub -->
+        <circle cx="100" cy="100" r="18" fill="url(#g2)" stroke="#00e5ff" stroke-width="1.5"/>
+        <circle cx="100" cy="100" r="8" fill="#0a0a0b" stroke="#00e5ff" stroke-width="1"/>
+        <!-- Layer shimmer -->
+        <circle cx="100" cy="100" r="62" fill="none" stroke="rgba(0,229,255,0.1)" stroke-width="3"/>
+      </svg>
+    `
+  },
+  {
+    id: 3,
+    tag: 'Architecture',
+    name: 'LATTICE CUBE',
+    price: '$120',
+    material: 'SLA Resin',
+    color1: '#f5c842',
+    color2: '#7a6020',
+    svgPath: `
+      <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f5c842"/>
+            <stop offset="100%" stop-color="#3a2e0a"/>
+          </linearGradient>
+        </defs>
+        <!-- Isometric cube faces -->
+        <!-- Top face -->
+        <polygon points="100,30 155,60 100,90 45,60" fill="#f5c842" opacity="0.9"/>
+        <polygon points="100,30 155,60 100,90 45,60" fill="none" stroke="#fff" stroke-width="0.5" opacity="0.2"/>
+        <!-- Right face -->
+        <polygon points="155,60 155,140 100,170 100,90" fill="#c49a20" opacity="0.9"/>
+        <!-- Left face -->
+        <polygon points="45,60 100,90 100,170 45,140" fill="#7a6020" opacity="0.9"/>
+        <!-- Internal lattice on top -->
+        <line x1="100" y1="30" x2="100" y2="90" stroke="#fff" stroke-width="0.5" opacity="0.15"/>
+        <line x1="72" y1="45" x2="128" y2="75" stroke="#fff" stroke-width="0.5" opacity="0.15"/>
+        <line x1="128" y1="45" x2="72" y2="75" stroke="#fff" stroke-width="0.5" opacity="0.15"/>
+        <!-- Lattice on right face -->
+        <line x1="155" y1="60" x2="100" y2="90" stroke="#fff" stroke-width="0.5" opacity="0.1"/>
+        <line x1="155" y1="100" x2="100" y2="130" stroke="#fff" stroke-width="0.5" opacity="0.1"/>
+        <line x1="127" y1="75" x2="127" y2="155" stroke="#fff" stroke-width="0.5" opacity="0.1"/>
+        <!-- Lattice on left face -->
+        <line x1="45" y1="60" x2="100" y2="90" stroke="#fff" stroke-width="0.5" opacity="0.1"/>
+        <line x1="45" y1="100" x2="100" y2="130" stroke="#fff" stroke-width="0.5" opacity="0.1"/>
+        <line x1="73" y1="75" x2="73" y2="155" stroke="#fff" stroke-width="0.5" opacity="0.1"/>
+        <!-- Edge highlights -->
+        <line x1="100" y1="30" x2="155" y2="60" stroke="#ffe580" stroke-width="1.5"/>
+        <line x1="100" y1="30" x2="45" y2="60" stroke="#ffe580" stroke-width="1.5"/>
+        <line x1="155" y1="60" x2="155" y2="140" stroke="#c49a20" stroke-width="1.5"/>
+        <line x1="45" y1="60" x2="45" y2="140" stroke="#7a6020" stroke-width="1.5"/>
+        <line x1="100" y1="170" x2="155" y2="140" stroke="#c49a20" stroke-width="1.5"/>
+        <line x1="100" y1="170" x2="45" y2="140" stroke="#7a6020" stroke-width="1.5"/>
+      </svg>
+    `
+  },
+  {
+    id: 4,
+    tag: 'Aerospace',
+    name: 'HEAT SHIELD',
+    price: '$230',
+    material: 'PEEK CF',
+    color1: '#b8b8ff',
+    color2: '#303060',
+    svgPath: `
+      <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="g4" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#d0d0ff"/>
+            <stop offset="100%" stop-color="#0a0a1a"/>
+          </radialGradient>
+        </defs>
+        <!-- Shield base -->
+        <path d="M100 25 L165 60 L165 120 Q165 165 100 178 Q35 165 35 120 L35 60 Z" fill="url(#g4)" opacity="0.9"/>
+        <!-- Hexagonal surface pattern -->
+        ${[
+          [100,80],[80,90],[120,90],[90,110],[110,110],[100,130],
+          [70,70],[130,70],[80,50],[120,50]
+        ].map(([cx,cy]) => {
+          const r = 11;
+          const pts = Array.from({length:6},(_,i)=>{
+            const a = i*Math.PI/3 - Math.PI/6;
+            return `${cx+Math.cos(a)*r},${cy+Math.sin(a)*r}`;
+          }).join(' ');
+          return `<polygon points="${pts}" fill="none" stroke="rgba(184,184,255,0.25)" stroke-width="0.8"/>`;
+        }).join('')}
+        <!-- Heat rays -->
+        <path d="M100 25 L90 15 M100 25 L110 15 M100 25 L100 12" stroke="#b8b8ff" stroke-width="1" opacity="0.5"/>
+        <!-- Center emblem -->
+        <circle cx="100" cy="100" r="20" fill="none" stroke="#b8b8ff" stroke-width="1.5" opacity="0.7"/>
+        <circle cx="100" cy="100" r="10" fill="#b8b8ff" opacity="0.3"/>
+        <!-- Edge highlight -->
+        <path d="M100 25 L165 60 L165 120 Q165 165 100 178" fill="none" stroke="rgba(184,184,255,0.5)" stroke-width="1.5"/>
+      </svg>
+    `
+  },
+  {
+    id: 5,
+    tag: 'Consumer',
+    name: 'FLEX SOLE',
+    price: '$95',
+    material: 'TPU 95A',
+    color1: '#50ff80',
+    color2: '#0a2010',
+    svgPath: `
+      <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g5" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#50ff80"/>
+            <stop offset="100%" stop-color="#0a2010"/>
+          </linearGradient>
+        </defs>
+        <!-- Sole outline -->
+        <path d="M40 140 Q35 100 45 70 Q55 40 90 35 Q130 32 155 55 Q170 75 162 110 Q155 140 140 155 Q110 172 70 165 Q42 158 40 140Z" fill="url(#g5)" opacity="0.9"/>
+        <!-- Lattice infill pattern -->
+        ${Array.from({length: 7}, (_, i) =>
+          `<line x1="${50 + i*15}" y1="50" x2="${40 + i*15}" y2="155" stroke="rgba(80,255,128,0.2)" stroke-width="1"/>`
+        ).join('')}
+        ${Array.from({length: 6}, (_, i) =>
+          `<line x1="40" y1="${65 + i*16}" x2="165" y2="${60 + i*15}" stroke="rgba(80,255,128,0.2)" stroke-width="1"/>`
+        ).join('')}
+        <!-- Grip nodes -->
+        ${[[65,150],[85,158],[105,160],[125,152],[142,140],[155,120],[160,95],[80,130],[105,135],[130,127]].map(([x,y])=>
+          `<circle cx="${x}" cy="${y}" r="4" fill="#50ff80" opacity="0.6"/>`
+        ).join('')}
+        <!-- Toe outline -->
+        <path d="M40 140 Q35 100 45 70 Q55 40 90 35 Q130 32 155 55 Q170 75 162 110 Q155 140 140 155 Q110 172 70 165 Q42 158 40 140Z" fill="none" stroke="#50ff80" stroke-width="1.5" opacity="0.8"/>
+      </svg>
+    `
+  },
+  {
+    id: 6,
+    tag: 'Industrial',
+    name: 'PUMP HOUSING',
+    price: '$310',
+    material: 'SLS Nylon',
+    color1: '#ff9040',
+    color2: '#3a1800',
+    svgPath: `
+      <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g6" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff9040"/>
+            <stop offset="100%" stop-color="#1a0a00"/>
+          </linearGradient>
+        </defs>
+        <!-- Main body cylinder -->
+        <ellipse cx="100" cy="75" rx="55" ry="18" fill="#ff9040" opacity="0.7"/>
+        <rect x="45" y="75" width="110" height="70" fill="url(#g6)" opacity="0.9"/>
+        <ellipse cx="100" cy="145" rx="55" ry="18" fill="#3a1800" opacity="0.9"/>
+        <!-- Ribs -->
+        <rect x="55" y="75" width="8" height="70" fill="rgba(255,144,64,0.3)"/>
+        <rect x="76" y="75" width="8" height="70" fill="rgba(255,144,64,0.3)"/>
+        <rect x="96" y="75" width="8" height="70" fill="rgba(255,144,64,0.3)"/>
+        <rect x="116" y="75" width="8" height="70" fill="rgba(255,144,64,0.3)"/>
+        <rect x="136" y="75" width="8" height="70" fill="rgba(255,144,64,0.3)"/>
+        <!-- Inlet port -->
+        <rect x="130" y="90" width="32" height="20" rx="4" fill="#ff9040" opacity="0.9"/>
+        <ellipse cx="162" cy="100" rx="8" ry="10" fill="#1a0a00" stroke="#ff9040" stroke-width="1"/>
+        <!-- Outlet port -->
+        <rect x="60" y="130" width="20" height="28" rx="4" fill="#ff9040" opacity="0.9"/>
+        <ellipse cx="70" cy="158" rx="10" ry="6" fill="#1a0a00" stroke="#ff9040" stroke-width="1"/>
+        <!-- Bolt ring -->
+        ${Array.from({length: 8}, (_, i) => {
+          const a = (i/8)*Math.PI*2;
+          return `<circle cx="${100+Math.cos(a)*52}" cy="${75+Math.sin(a)*17}" r="3" fill="#ff9040" stroke="#1a0a00" stroke-width="0.5"/>`;
+        }).join('')}
+        <!-- Top highlight -->
+        <ellipse cx="100" cy="75" rx="55" ry="18" fill="none" stroke="#ffb880" stroke-width="1" opacity="0.6"/>
+      </svg>
+    `
+  }
+];
+
+// ===== BUILD CARDS =====
+const grid = document.getElementById('productGrid');
+
+products.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'product-card';
+  card.innerHTML = `
+    <div class="product-visual">
+      <div class="product-svg">${p.svgPath}</div>
+      <canvas class="shatter-canvas"></canvas>
+      <span class="hover-hint">HOVER TO SHATTER</span>
+    </div>
+    <div class="product-info">
+      <div class="product-tag">${p.material}</div>
+      <div class="product-name">${p.name}</div>
+      <div class="product-price">
+        <span class="price-val">${p.price}</span>
+        <button class="add-btn">+</button>
+      </div>
+    </div>
+  `;
+  grid.appendChild(card);
+
+  // Track mouse for gradient
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
+    const my = ((e.clientY - rect.top) / rect.height * 100).toFixed(1);
+    card.style.setProperty('--mx', mx + '%');
+    card.style.setProperty('--my', my + '%');
+  });
+
+  // SHATTER
+  const canvas = card.querySelector('.shatter-canvas');
+  const visual = card.querySelector('.product-visual');
+  initShatter(visual, canvas, p.color1, p.color2);
+});
+
+// ===== SHATTER ENGINE =====
+function initShatter(container, canvas, color1, color2) {
+  let pieces = [];
+  let animFrame;
+  let isShattered = false;
+
+  function resize() {
+    canvas.width = container.offsetWidth;
+    canvas.height = container.offsetHeight;
+  }
+  resize();
+
+  function randomPolygon(cx, cy, radius, sides, variance) {
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+      const angle = (i / sides) * Math.PI * 2;
+      const r = radius * (0.5 + Math.random() * variance);
+      pts.push({
+        x: cx + Math.cos(angle) * r,
+        y: cy + Math.sin(angle) * r
+      });
+    }
+    return pts;
+  }
+
+  function generateShards(mx, my) {
+    const w = canvas.width;
+    const h = canvas.height;
+    pieces = [];
+    const numShards = 28 + Math.floor(Math.random() * 18);
+
+    for (let i = 0; i < numShards; i++) {
+      // Distribute shards with bias toward mouse
+      const t = Math.random();
+      const cx = t < 0.5 ? mx + (Math.random()-0.5)*w*0.9 : Math.random()*w;
+      const cy = t < 0.5 ? my + (Math.random()-0.5)*h*0.9 : Math.random()*h;
+
+      const sides = 3 + Math.floor(Math.random() * 4);
+      const radius = 20 + Math.random() * 50;
+      const pts = randomPolygon(cx, cy, radius, sides, 0.7);
+
+      // Direction away from mouse
+      const dx = cx - mx;
+      const dy = cy - my;
+      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      const speed = (2 + Math.random() * 5) * (200 / (dist + 80));
+
+      // Random fragment color from color1/color2
+      const lerpT = Math.random();
+      const r1 = parseInt(color1.slice(1,3),16), g1 = parseInt(color1.slice(3,5),16), b1 = parseInt(color1.slice(5,7),16);
+      const r2 = parseInt(color2.slice(1,3),16), g2 = parseInt(color2.slice(3,5),16), b2 = parseInt(color2.slice(5,7),16);
+      const fr = Math.round(r1 + (r2-r1)*lerpT);
+      const fg = Math.round(g1 + (g2-g1)*lerpT);
+      const fb = Math.round(b1 + (b2-b1)*lerpT);
+      const alpha = 0.55 + Math.random()*0.45;
+      const fillColor = `rgba(${fr},${fg},${fb},${alpha})`;
+      const edgeColor = color1;
+
+      pieces.push({
+        pts,
+        cx, cy,
+        vx: (dx/dist) * speed + (Math.random()-0.5)*2,
+        vy: (dy/dist) * speed + (Math.random()-0.5)*2 - 1,
+        vrot: (Math.random()-0.5) * 0.18,
+        rot: 0,
+        gravity: 0.18 + Math.random()*0.15,
+        life: 1.0,
+        decay: 0.012 + Math.random()*0.012,
+        scale: 1,
+        fillColor,
+        edgeColor
+      });
+    }
+  }
+
+  function drawPieces() {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    pieces.forEach(p => {
+      if (p.life <= 0) return;
+
+      ctx.save();
+      ctx.translate(p.cx, p.cy);
+      ctx.rotate(p.rot);
+      ctx.scale(p.scale, p.scale);
+      ctx.globalAlpha = p.life;
+
+      ctx.beginPath();
+      p.pts.forEach((pt, i) => {
+        const lx = pt.x - p.cx;
+        const ly = pt.y - p.cy;
+        i === 0 ? ctx.moveTo(lx, ly) : ctx.lineTo(lx, ly);
+      });
+      ctx.closePath();
+
+      ctx.fillStyle = p.fillColor;
+      ctx.fill();
+
+      ctx.strokeStyle = p.edgeColor;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = p.life * 0.6;
+      ctx.stroke();
+
+      ctx.restore();
+    });
+  }
+
+  function animateShatter() {
+    pieces.forEach(p => {
+      if (p.life <= 0) return;
+      p.cx += p.vx;
+      p.cy += p.vy;
+      p.vy += p.gravity;
+      p.vx *= 0.97;
+      p.rot += p.vrot;
+      p.scale *= 0.993;
+      p.life -= p.decay;
+    });
+
+    drawPieces();
+
+    if (pieces.some(p => p.life > 0)) {
+      animFrame = requestAnimationFrame(animateShatter);
+    } else {
+      isShattered = false;
+    }
+  }
+
+  container.addEventListener('mouseenter', e => {
+    if (isShattered) return;
+    isShattered = true;
+
+    const rect = container.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    cancelAnimationFrame(animFrame);
+    resize();
+    generateShards(mx, my);
+    animateShatter();
+
+    // Flash effect
+    canvas.style.boxShadow = `inset 0 0 40px ${color1}66`;
+    setTimeout(() => canvas.style.boxShadow = '', 200);
+  });
+
+  container.addEventListener('mousemove', e => {
+    if (!isShattered) return;
+    const rect = container.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    // Spawn extra mini shards on move
+    if (Math.random() < 0.3) {
+      const r1 = parseInt(color1.slice(1,3),16), g1 = parseInt(color1.slice(3,5),16), b1 = parseInt(color1.slice(5,7),16);
+      pieces.push({
+        pts: randomPolygon(mx, my, 8 + Math.random()*15, 3, 0.6),
+        cx: mx, cy: my,
+        vx: (Math.random()-0.5)*4,
+        vy: -2 - Math.random()*3,
+        vrot: (Math.random()-0.5)*0.3,
+        rot: 0,
+        gravity: 0.25,
+        life: 0.8,
+        decay: 0.025,
+        scale: 1,
+        fillColor: `rgba(${r1},${g1},${b1},0.7)`,
+        edgeColor: color1
+      });
+    }
+  });
+
+  container.addEventListener('mouseleave', () => {
+    isShattered = false;
+  });
+}
+
+// ===== CURSOR =====
+const dot = document.getElementById('cursorDot');
+document.addEventListener('mousemove', e => {
+  dot.style.left = e.clientX + 'px';
+  dot.style.top = e.clientY + 'px';
+});
+
+// ===== SCROLL REVEAL =====
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+</script>
+</body>
+</html>
